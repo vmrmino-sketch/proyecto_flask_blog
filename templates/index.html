@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog Cripto</title>
+    <style>
+        /* Diseño general - Modo oscuro estilo Cripto */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: #e0e0e0;
+            margin: 0;
+            padding: 20px;
+        }
+        .contenedor {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1, h2 {
+            text-align: center;
+            color: #00ffcc; /* Acento neón */
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        /* Estilos del formulario */
+        .formulario-caja {
+            background-color: #1e1e1e;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            border-left: 4px solid #00ffcc;
+            margin-bottom: 40px;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0 16px 0;
+            background-color: #2a2a2a;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #00ffcc;
+        }
+        button {
+            background-color: #00ffcc;
+            color: #121212;
+            font-weight: bold;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.3s ease;
+        }
+        button:hover {
+            background-color: #00ccaa;
+        }
+
+        /* Estilos de las tarjetas de artículos */
+        .articulo-card {
+            background-color: #1e1e1e;
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #333;
+            transition: transform 0.2s ease;
+        }
+        .articulo-card:hover {
+            transform: translateY(-2px);
+            border-color: #444;
+        }
+        .articulo-card h3 {
+            margin-top: 0;
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .badge {
+            background-color: #333;
+            color: #aaa;
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+        .btn-eliminar {
+            background-color: #ff4444;
+            color: white;
+            width: auto;
+            padding: 6px 12px;
+            font-size: 14px;
+        }
+        .btn-eliminar:hover {
+            background-color: #cc0000;
+        }
+        
+        /* Mensaje de estado vacío */
+        .mensaje-vacio {
+            text-align: center;
+            color: #777;
+            font-style: italic;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="contenedor">
+    <h1>Análisis & Blog Cripto</h1>
+
+    <div class="formulario-caja">
+        <label for="titulo">Título del análisis</label>
+        <input type="text" id="titulo" placeholder="Ej: Rebote en nivel 0.618 de TAO" required>
+        
+        <label for="contenido">Desarrollo de la idea</label>
+        <textarea id="contenido" rows="4" placeholder="Detalla tu proyección aquí..." required></textarea>
+        
+        <label for="activo_id">ID del Activo (1 = TAO, 2 = RENDER, etc.)</label>
+        <input type="number" id="activo_id" placeholder="Ingresa el número de ID" required>
+        
+        <button onclick="guardarArticulo()">Publicar Artículo</button>
+    </div>
+
+    <hr style="border-color: #333; margin-bottom: 30px;">
+
+    <h2>Bitácora de Publicaciones</h2>
+    
+    <div id="lista-articulos"></div>
+</div>
+
+<script>
+    // 1. Cargar artículos
+    function cargarArticulos() {
+        fetch('/articulos')
+            .then(respuesta => respuesta.json())
+            .then(datos => {
+                const contenedor = document.getElementById('lista-articulos');
+                contenedor.innerHTML = ''; 
+                
+                // Validación: Si la base de datos está vacía, mostrar mensaje
+                if (datos.length === 0) {
+                    contenedor.innerHTML = '<p class="mensaje-vacio">No hay artículos publicados aún. Empieza a registrar tus análisis.</p>';
+                    return;
+                }
+                
+                // Si hay datos, dibujar las tarjetas
+                datos.forEach(articulo => {
+                    contenedor.innerHTML += `
+                        <div class="articulo-card">
+                            <h3>
+                                ${articulo.titulo} 
+                                <span class="badge">Moneda ID: ${articulo.activo_id}</span>
+                            </h3>
+                            <p style="color: #bbb; line-height: 1.5;">${articulo.contenido}</p>
+                            <button class="btn-eliminar" onclick="eliminarArticulo(${articulo.id})">Borrar Publicación</button>
+                        </div>
+                    `;
+                });
+            })
+            .catch(error => {
+                console.error("Error al cargar:", error);
+                document.getElementById('lista-articulos').innerHTML = '<p class="mensaje-vacio" style="color: red;">Error al conectar con la base de datos.</p>';
+            });
+    }
+
+    // 2. Guardar artículo
+    function guardarArticulo() {
+        const titulo = document.getElementById('titulo').value;
+        const contenido = document.getElementById('contenido').value;
+        const activo_id = document.getElementById('activo_id').value;
+
+        // Pequeña validación para no enviar campos vacíos
+        if (!titulo || !contenido || !activo_id) {
+            alert("Por favor, llena todos los campos antes de publicar.");
+            return;
+        }
+
+        fetch('/articulos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                "titulo": titulo,
+                "contenido": contenido,
+                "activo_id": activo_id
+            })
+        })
+        .then(respuesta => respuesta.json())
+        .then(data => {
+            // Limpiar el formulario después de guardar
+            document.getElementById('titulo').value = '';
+            document.getElementById('contenido').value = '';
+            document.getElementById('activo_id').value = '';
+            
+            cargarArticulos(); // Recargar la lista
+        });
+    }
+
+    // 3. Eliminar artículo
+    function eliminarArticulo(id) {
+        if (confirm("¿Estás seguro de que deseas borrar este análisis?")) {
+            fetch(`/articulos/${id}`, {
+                method: 'DELETE'
+            })
+            .then(respuesta => respuesta.json())
+            .then(data => {
+                cargarArticulos(); // Recarga visualmente la lista
+            });
+        }
+    }
+
+    // Ejecutar al iniciar
+    cargarArticulos();
+</script>
+
+</body>
+</html>
